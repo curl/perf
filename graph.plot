@@ -32,7 +32,7 @@ set offset 0, 0, graph 0.05, graph 0.05
 # add a little margin below the plot to move out the key
 set bmargin 5
 
-set xtics rotate 1 out nomirror
+set xtics rotate 1 out font ",22" nomirror
 set ytics out font ",24" nomirror
 
 set format y ARG2
