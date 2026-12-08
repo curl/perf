@@ -582,6 +582,8 @@ my %yformatdata = (
     'single-maxalloc' => '%.0f',
     );
 
+my @history;
+
 sub show {
     my ($name, $which, $filename, $unit, %a) = @_;
 
@@ -590,6 +592,7 @@ sub show {
     my $decimals = $unit2dec{$unit};
     my @out;
     push @out, "<h2>$name <a name=\"$filename\" href=\"#$filename\">($filename)</a></h2>";
+    push @out, "<details><summary>Data</summary>\n";
     push @out, "$which is better, $unit\n";
     $p0 = minimum(values %a);
     $p25 = p25(values %a);
@@ -638,7 +641,7 @@ sub show {
         push @out, sprintf ", %.2f%% of mean", ($p100 - $p0)/2 * 100 / $mean;
     }
     push @out, "\n";
-    push @out, "</pre>\n";
+    push @out, "</pre></details>\n";
 
     # gnutplot format y specifier
     my $yformat = "%.2s %c";
@@ -684,6 +687,9 @@ sub show {
     push @out, "</details>\n";
 
     if(scalar(@o) > $roundspergraph) {
+        push @history, "<h2>$name <a name=\"$filename\" href=\"#$filename\">($filename)</a></h2>";
+        push @history, "<details><summary>Most recent $shows rounds</summary>".
+            "<img src=\"0-$filename-$id.svg\"></details>\n";
         my $n = scalar(@o);
         my $img = 1;
         # $i is the last build shown per image
@@ -694,10 +700,10 @@ sub show {
                 $end -= $first;
                 $first = 0;
             }
-            push @out, sprintf "<details><summary>Round %u - %u (of %u)</summary>\n",
+            push @history, sprintf "<details><summary>Round %u - %u (of %u)</summary>\n",
                 $first, $end, scalar(@o);
-            push @out, "<img src=\"$img-$filename-$id.svg\">\n";
-            push @out, "</details>\n";
+            push @history, "<img src=\"$img-$filename-$id.svg\">\n";
+            push @history, "</details>\n";
             $img++;
         }
     }
@@ -1483,7 +1489,7 @@ if(@d) {
     print "</details>\n";
 }
 
-print "<a href=\"compare.html\">protocol comparisons</a>\n";
+print "<a href=\"compare.html\">protocol comparisons</a> <a href=\"history.html\">history</a>\n";
 
 print @output;
 
@@ -1493,5 +1499,10 @@ print "<h3> curl -V</h3>\n";
 for my $c (@curlv) {
     print "$c<br>\n";
 }
+
+open(O, ">out/history.html");
+print O "<a href=\"index.html\">Back to index</a>\n";
+print O @history;
+close(O);
 
 system("./compare.sh $id > out/compare.html");
