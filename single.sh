@@ -141,6 +141,9 @@ date "$PREF ----- websocket send -----"
 date "$PREF ----- cookie receive -----"
 ./tests/perf/perf cookierecv | sed 's/^/cookierecv: /'
 
+date "$PREF ----- find easy options -----"
+./tests/perf/perf findeasyopt | sed 's/^/findeasyopt: /'
+
 date "$PREF ----- bin sizes -----"
 
 strip src/curl
