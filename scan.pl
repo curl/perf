@@ -1165,6 +1165,10 @@ print <<HEAD
 <a href="https://github.com/curl/perf">curl/perf on GitHub</a>
 </div>
 
+<a href=\"compare.html\">protocol comparisons</a> &middot; <a href=\"history.html\">history</a> &middot <a href="overview.html">overview</a>
+
+<p>
+
 <details><summary>$numlogs builds</summary>
 <table>
 <tr><td>First</td><td>$firststamp (local time)</td></tr>
@@ -1489,8 +1493,6 @@ if(@d) {
     print "</details>\n";
 }
 
-print "<a href=\"compare.html\">protocol comparisons</a> <a href=\"history.html\">history</a>\n";
-
 print @output;
 
 print "<h3> configure</h3>";
@@ -1504,5 +1506,20 @@ open(O, ">out/history.html");
 print O "<a href=\"index.html\">Back to index</a>\n";
 print O @history;
 close(O);
+
+open(O, ">out/overview.html");
+print O <<HEAD
+<style>
+  img {
+      max-width: 12%;
+  }
+</style>
+<a href="index.html">Back to index</a><br>
+HEAD
+    ;
+
+for my $t (sort keys %alltests) {
+    print O "<a href=\"index.html#$t\"><img src=\"0-$t-$id.svg\"></a>\n";
+}
 
 system("./compare.sh $id > out/compare.html");
