@@ -42,4 +42,4 @@ plot ARG1 using 1:6 with lines linestyle 3 title "25-round mean", \
      ARG1 using 1:8 with lines linestyle 2 title "mean", \
      ARG1 using 1:3 with lines linestyle 5 title "min", \
      ARG1 using 1:5 with lines linestyle 6 title "max", \
-     ARG1 using 1:4:xticlabel(2) with linespoints linestyle 1 title "value"
+     ARG1 using 1:4:xticlabel(int($0) % 4 == 0 ? strcol(2) : "") with linespoints linestyle 1 title "value"

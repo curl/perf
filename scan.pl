@@ -10,13 +10,13 @@ my $trendplot = "trend.plot";
 my $commitbase = "https://github.com/curl/curl/commit";
 
 # entries to store in each CSV
-my $roundspergraph = 120;
+my $roundspergraph = 200;
 
 # Use these many values for the moving average
 my $movingaverage = 25;
 
 # number of entries to store in the "full range" LTTB CSV file
-my $numlttb = 120;
+my $numlttb = $roundspergraph;
 
 # identifier for this run
 my $id = int(rand(100000000));
