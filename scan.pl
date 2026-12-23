@@ -964,6 +964,12 @@ sub single {
         elsif(/^cookierecv: .*?([0-9.]+) ns/) {
             $cookierecv{$scan} = $1;
         }
+        elsif(/^findeasyopt: by_name .*?([0-9.]+) ns/) {
+            $optbyname{$scan} = $1;
+        }
+        elsif(/^findeasyopt: by_id .*?([0-9.]+) ns/) {
+            $optbyid{$scan} = $1;
+        }
         elsif(/^curlsize: .* dast dast ([0-9]+)/) {
             $curlsize{$scan} = $1;
         }
@@ -1478,6 +1484,15 @@ push @output, show("libcurl.a binary size",
                    "lower",
                    "libcurlsize",
                    "bytes", %libcurlsize) if (%libcurlsize);
+
+push @output, show("curl_easy_option_by_name",
+                   "lower",
+                   "optbyname",
+                   "nanoseconds", %optbyname) if %optbyname;
+push @output, show("curl_easy_option_by_id",
+                   "lower",
+                   "optbyid",
+                   "nanoseconds", %optbyid) if %optbyid;
 
 printf "<details><summary>%u data-points</summary>\n", scalar(%alltests);
 
