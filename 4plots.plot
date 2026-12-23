@@ -22,4 +22,5 @@ set datafile separator ";"
 plot ARG1 using 1:4 with lines linestyle 1 title "HTTP/1", \
      ARG2 using 1:4 with lines linestyle 2 title "HTTP/2", \
      ARG3 using 1:4 with lines linestyle 3 title "HTTP/3", \
-     ARG4 using 1:4:xticlabel(2) with lines linestyle 4 title "FTPS"
+     ARG4 using 1:4 with lines linestyle 4 title "FTPS", \
+     ARG1 every 4 using 1:4:xticlabel(2) with lines lt nodraw notitle
