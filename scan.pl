@@ -795,6 +795,9 @@ sub scorecard_limitrate {
     return (0+$speed, 0+$cpu);
 }
 
+# commit hash to date lookup
+my %when;
+
 sub builddetails {
     my ($numrounds) = @_;
     open(G, "<$outdir/git-hashes") || return;
@@ -825,6 +828,14 @@ sub builddetails {
         }
     }
     close(G);
+    open(D, "<$outdir/git-dates");
+    # 400fffa90f Tue, 22 Dec 2026 08:08:53 +0100
+    while(<D>) {
+        if(/^([0-9a-f]+) (.+)/) {
+            $when{$1} = $2;
+        }
+    }
+    close(D);
     print "<details><summary>$numrounds rounds</summary>\n";
     my $index;
 
@@ -838,9 +849,10 @@ sub builddetails {
                 $commitbase, $c;
         }
         if($gitcommits{$c}) {
-            printf "<br><a href=\"%s/%s\">%s</a> %s (%u builds)\n",
+            printf "<br><a href=\"%s/%s\">%s</a> %s (%u builds, %s)\n",
                 $commitbase, $c, $gitalias{$c}, $desc{$c},
-                $gitcommits{$c};
+                $gitcommits{$c},
+                $when{$c};
         }
         else {
             printf "<br> <a href=\"%s/%s\">&#x1F517;</a> %s \n",
