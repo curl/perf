@@ -591,7 +591,7 @@ sub show {
     my $mean;
     my $decimals = $unit2dec{$unit};
     my @out;
-    push @out, "<h2>$name <a name=\"$filename\" href=\"#$filename\">($filename)</a></h2>";
+    push @out, "<h2>$name <a name=\"$filename\" href=\"$filename.html\">($filename)</a></h2>";
     push @out, "<details><summary>Data</summary>\n";
     push @out, "$which is better, $unit\n";
     $p0 = minimum(values %a);
@@ -738,6 +738,12 @@ END
         push @out, "</details>\n";
     }
     $alltests{$filename} = $name;
+
+    # create a dedicated HTML page for this test
+    open(T, ">out/$filename.html");
+    print T "<a href=\"index.html\">Back to index</a>\n";
+    print T @out;
+    close(T);
     return @out;
 }
 
