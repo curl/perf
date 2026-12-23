@@ -741,7 +741,7 @@ END
 
     # create a dedicated HTML page for this test
     open(T, ">out/$filename.html");
-    print T "<a href=\"index.html\">Back to index</a>\n";
+    print T head();
     print T @out;
     close(T);
     return @out;
@@ -1164,14 +1164,16 @@ my $now = strftime "%Y-%m-%d %H:%M:%S UTC", @now;
 my $buildperiod= sprintf "%.1f",
     (`date -d "$done" +%s` - `date -d "$firststamp" +%s`) / (3600 * 24);
 
-print <<HEAD
+sub head {
+    my @o;
+    push @o, <<HEAD
 <h1>curl performance tests</h1>
 
 <div style="float: right">
 <a href="https://github.com/curl/perf">curl/perf on GitHub</a>
 </div>
 
-<a href=\"compare.html\">protocol comparisons</a> &middot; <a href=\"history.html\">history</a> &middot <a href="overview.html">overview</a>
+<a href=\"index.html\">index</a> &middot; <a href=\"compare.html\">protocol comparisons</a> &middot; <a href=\"history.html\">history</a> &middot <a href="overview.html">overview</a>
 
 <p>
 
@@ -1185,7 +1187,11 @@ print <<HEAD
 </details>
 
 HEAD
-    ;
+        ;
+    return @o;
+}
+
+print head();
 
 builddetails($numrounds);
 
@@ -1199,7 +1205,7 @@ for my $g (values %groups) {
 
 for my $g (keys %groupnames) {
     open(G, ">$outdir/$g.html");
-    print G "<a href=\"index.html\">Back to index</a>\n";
+    print G head();
     close(G);
 }
 
@@ -1509,7 +1515,7 @@ for my $c (@curlv) {
 }
 
 open(O, ">out/history.html");
-print O "<a href=\"index.html\">Back to index</a>\n";
+print O head();
 print O @history;
 close(O);
 
@@ -1520,12 +1526,16 @@ print O <<HEAD
       max-width: 12%;
   }
 </style>
-<a href="index.html">Back to index</a><br>
 HEAD
     ;
+print O head();
 
 for my $t (sort keys %alltests) {
-    print O "<a href=\"index.html#$t\"><img src=\"0-$t-$id.svg\"></a>\n";
+    print O "<a href=\"$t.html\"><img src=\"0-$t-$id.svg\"></a>\n";
 }
 
-system("./compare.sh $id > out/compare.html");
+open(O, ">out/compare.html");
+print O head();
+close(O);
+
+system("./compare.sh $id >> out/compare.html");

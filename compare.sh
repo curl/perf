@@ -4,11 +4,8 @@ id=$1
 
 cat <<EOF
 <html>
-<a href="./index.html">Back to index</a>
-<h1>Compare metrics between protocol versions</h1>
-
 <p>
-This is the parallel download tests for the different protocols.
+Compares parallel download tests for different protocols.
 
 EOF
 
