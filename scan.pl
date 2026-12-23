@@ -1482,7 +1482,7 @@ push @output, show("libcurl.a binary size",
 printf "<details><summary>%u data-points</summary>\n", scalar(%alltests);
 
 for my $t (sort keys %alltests) {
-    print "<a href=\"#$t\">$t</a>, ";
+    print "<a href=\"$t.html\">$t</a>, ";
 }
 print "</details>\n";
 
