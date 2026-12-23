@@ -27,4 +27,5 @@ set format y "%.2s %c"
 
 set datafile separator ";"
 plot ARG1 using 1:9 with lines linestyle 2 title "trend", \
-     ARG1 using 1:4:xticlabel(int($0) % 4 == 0 ? strcol(2) : "") with linespoints linestyle 1 title "value"
+     ARG1 using 1:4 with linespoints linestyle 1 title "value", \
+     ARG1 every 4 using 1:4:xticlabel(2) with lines lt nodraw notitle
