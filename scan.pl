@@ -7,6 +7,7 @@ my $logdir = "log";
 my $outdir = "out";
 my $graphplot = "graph.plot";
 my $trendplot = "trend.plot";
+my $compareplot = "4plots.plot";
 my $commitbase = "https://github.com/curl/curl/commit";
 
 # entries to store in each CSV
@@ -400,6 +401,72 @@ sub gentrendsvg {
 sub genpercent {
     my ($filename, $suffix, $p0, $p25, $p50, $p75, $p100, $aver) = @_;
     system("gnuplot -c horizontal.plot $p0 $p25 $p50 $p75 $p100 $aver > $outdir/$filename-$suffix.svg");
+}
+
+sub compare {
+    my ($id) = @_;
+    my @out;
+    push @out, <<EOF
+<p>
+Compares parallel download tests for different protocols.
+
+EOF
+        ;
+
+    my @protos = ("h1", "h2", "h3", "ftps");
+    my @linkprotos = ("ftps", "h1", "h2", "h3");
+
+    for my $which ("cpu", "speed", "mem") {
+        my %rows;
+        my %seen;
+
+        for my $p (@protos) {
+            my $f = "$outdir/0-$p-parallel-$which.csv";
+            open(my $fh, "<", $f) || next;
+            while(<$fh>) {
+                if(/^[^;]*;((R\d+);.*)/s) {
+                    my ($rest, $round) = ($1, $2);
+                    if(!exists $rows{$p}{$round}) {
+                        $rows{$p}{$round} = $rest;
+                        $seen{$round}++;
+                    }
+                }
+            }
+            close($fh);
+        }
+
+        my @common = sort {
+            my ($an) = $a =~ /^R(\d+)$/;
+            my ($bn) = $b =~ /^R(\d+)$/;
+            $an <=> $bn;
+        } grep { $seen{$_} == scalar(@protos) } keys %seen;
+
+        push @out, "<h2>$which</h2>\n";
+        for my $p (@linkprotos) {
+            push @out, "<a href=\"$p-parallel-$which.html\">$p</a>, \n";
+        }
+
+        my @genfiles;
+        for my $p (@protos) {
+            my $gen = "$outdir/0-$p-parallel-$which.csv.compare";
+            push @genfiles, $gen;
+            open(my $fh, ">", $gen) || next;
+            my $count = 0;
+            for my $c (@common) {
+                print $fh "$count;$rows{$p}{$c}";
+                $count++;
+            }
+            close($fh);
+        }
+
+        if(@common) {
+            my $args = join(" ", @genfiles);
+            system("gnuplot -c $compareplot $args > $outdir/compare-$which-$id.svg");
+            push @out, "<img src=\"compare-$which-$id.svg\">\n";
+        }
+    }
+
+    return @out;
 }
 
 sub deltaopinion {
@@ -1560,9 +1627,9 @@ print O head();
 for my $t (sort keys %alltests) {
     print O "<a href=\"$t.html\"><img src=\"0-$t-$id.svg\"></a>\n";
 }
-
-open(O, ">out/compare.html");
-print O head();
 close(O);
 
-system("./compare.sh $id >> out/compare.html");
+open(O, ">$outdir/compare.html");
+print O head();
+print O compare($id);
+close(O);
