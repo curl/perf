@@ -687,7 +687,7 @@ sub show {
     push @out, "</details>\n";
 
     if(scalar(@o) > $roundspergraph) {
-        push @history, "<h2>$name <a name=\"$filename\" href=\"#$filename\">($filename)</a></h2>";
+        push @history, "<h2>$name <a name=\"$filename\" href=\"$filename.html\">($filename)</a></h2>";
         push @history, "<details><summary>Most recent $shows rounds</summary>".
             "<img src=\"0-$filename-$id.svg\"></details>\n";
         my $n = scalar(@o);

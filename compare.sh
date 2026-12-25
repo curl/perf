@@ -22,7 +22,7 @@ cat <<EOF
 EOF
 
   for p in ftps h1 h2 h3; do
-    echo "<a href=\"index.html#$p-parallel-$which\">$p<a>, "
+    echo "<a href=\"$p-parallel-$which.html\">$p<a>, "
   done
 
   for f in $files; do
