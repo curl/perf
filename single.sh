@@ -144,6 +144,9 @@ date "$PREF ----- cookie receive -----"
 date "$PREF ----- find easy options -----"
 ./tests/perf/perf findeasyopt | sed 's/^/findeasyopt: /'
 
+date "$PREF ----- mime encode -----"
+./tests/perf/perf mimeenc | sed 's/^/mimeenc: /'
+
 date "$PREF ----- bin sizes -----"
 
 strip src/curl

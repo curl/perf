@@ -70,6 +70,9 @@ my %groups = (
     'b64dec' => 'encoders',
     'urlencode' => 'encoders',
     'urldecode' => 'encoders',
+    'mimeenc-base64' => 'encoders',
+    'mimeenc-qp-text' => 'encoders',
+    'mimeenc-qp-bin' => 'encoders',
 
     'dateparser' => 'parsers',
     'urlparser' => 'parsers',
@@ -634,6 +637,7 @@ sub mann_kendall_sens_slope {
 my %unit2dec = (
     'CPU%' => 3,
     'nanoseconds' => 2,
+    'microseconds' => 2,
     'seconds' => 3,
     );
 
@@ -1036,6 +1040,15 @@ sub single {
         }
         elsif(/^findeasyopt: by_id .*?([0-9.]+) ns/) {
             $optbyid{$scan} = $1;
+        }
+        elsif(/^mimeenc: base64 .*? ([0-9.]+) us\/loop/) {
+            $mimeenc_base64{$scan} = $1;
+        }
+        elsif(/^mimeenc: qp-text .*? ([0-9.]+) us\/loop/) {
+            $mimeenc_qptext{$scan} = $1;
+        }
+        elsif(/^mimeenc: qp-bin .*? ([0-9.]+) us\/loop/) {
+            $mimeenc_qpbin{$scan} = $1;
         }
         elsif(/^curlsize: .* dast dast ([0-9]+)/) {
             $curlsize{$scan} = $1;
@@ -1560,6 +1573,18 @@ push @output, show("curl_easy_option_by_id",
                    "lower",
                    "optbyid",
                    "nanoseconds", %optbyid) if %optbyid;
+push @output, show("MIME base64 encoding",
+                   "lower",
+                   "mimeenc-base64",
+                   "microseconds", %mimeenc_base64) if %mimeenc_base64;
+push @output, show("MIME quoted-printable text encoding",
+                   "lower",
+                   "mimeenc-qp-text",
+                   "microseconds", %mimeenc_qptext) if %mimeenc_qptext;
+push @output, show("MIME quoted-printable binary encoding",
+                   "lower",
+                   "mimeenc-qp-bin",
+                   "microseconds", %mimeenc_qpbin) if %mimeenc_qpbin;
 
 printf "<details><summary>%u data-points</summary>\n", scalar(%alltests);
 
