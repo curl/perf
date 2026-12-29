@@ -1647,7 +1647,7 @@ HEAD
     ;
 print O head();
 
-for my $t (sort keys %alltests) {
+for my $t (@testorder) {
     print O "<a href=\"$t.html\"><img src=\"0-$t-$id.svg\"></a>\n";
 }
 close(O);
