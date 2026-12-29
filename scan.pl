@@ -491,6 +491,8 @@ sub deltaopinion {
 }
 
 my %alltests;
+my @testorder;
+my %testpage;
 
 sub showval {
     my ($val, $decimals) = @_;
@@ -809,12 +811,8 @@ END
         push @out, "</details>\n";
     }
     $alltests{$filename} = $name;
-
-    # create a dedicated HTML page for this test
-    open(T, ">out/$filename.html");
-    print T head();
-    print T @out;
-    close(T);
+    push @testorder, $filename;
+    $testpage{$filename} = \@out;
     return @out;
 }
 
@@ -1658,3 +1656,32 @@ open(O, ">$outdir/compare.html");
 print O head();
 print O compare($id);
 close(O);
+
+# create a dedicated HTML page for each test
+for my $i (0 .. $#testorder) {
+    my $t = $testorder[$i];
+    my $prev = $i > 0 ? $testorder[$i - 1] : undef;
+    my $next = $i < $#testorder ? $testorder[$i + 1] : undef;
+
+    open(T, ">$outdir/$t.html");
+    print T head();
+    print T @{$testpage{$t}};
+    if(defined $prev || defined $next) {
+        print T "<hr>\n";
+        print T "<div style=\"display: flex; justify-content: space-between; gap: 1em;\">\n";
+        if(defined $prev) {
+            print T "<span><a href=\"$prev.html\">&larr; Previous: $alltests{$prev} ($prev)</a></span>\n";
+        }
+        else {
+            print T "<span></span>\n";
+        }
+        if(defined $next) {
+            print T "<span><a href=\"$next.html\">Next: $alltests{$next} ($next) &rarr;</a></span>\n";
+        }
+        else {
+            print T "<span></span>\n";
+        }
+        print T "</div>\n";
+    }
+    close(T);
+}
