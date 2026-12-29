@@ -817,6 +817,7 @@ END
 }
 
 my @curlv;
+my %curlv_by_scan;
 my @confopts;
 
 sub scorecard_dldata {
@@ -963,9 +964,9 @@ sub single {
     my $scan = "";
     my $buildstart;
     my $builddone;
+    my @cur_curlv;
 
     # always just keep the latest of these
-    undef @curlv;
     undef @confopts;
 
     while(<F>) {
@@ -1094,7 +1095,9 @@ sub single {
             $git{$scan} = $1;
         }
         elsif(/^curl-V: (.*)/) {
-            push @curlv, $1;
+            my $line = $1;
+            $line =~ s/\r$//;
+            push @cur_curlv, $line;
         }
         elsif(/^confopts: (.*)/) {
             push @confopts, $1;
@@ -1121,6 +1124,11 @@ sub single {
         }
     }
     close(F);
+
+    if(@cur_curlv && $cur_curlv[0] =~ /^curl /) {
+        @curlv = @cur_curlv;
+        $curlv_by_scan{$scan} = join("\n", @cur_curlv) if $scan;
+    }
 
     # Downloads
     if($h1pj[0]) {
@@ -1251,6 +1259,218 @@ for my $c (sort keys %git) {
 
 my $numrounds = scalar(keys %gitcommits);
 
+my @curlv_changes;
+{
+    my $prev_curlv = "";
+    for my $scan (sort keys %git) {
+        my $v = $curlv_by_scan{$scan};
+        next if(!defined $v || $v eq "");
+        my $commit = $git{$scan};
+        my $round = $gitalias{$commit};
+        if($v ne $prev_curlv) {
+            push @curlv_changes, {
+                first_round  => $round,
+                first_commit => $commit,
+                last_round   => $round,
+                last_commit  => $commit,
+                scan         => $scan,
+                builds       => 1,
+                output       => $v,
+                prev_output  => $prev_curlv eq "" ? undef : $prev_curlv,
+            };
+            $prev_curlv = $v;
+        }
+        else {
+            $curlv_changes[-1]{last_round}  = $round;
+            $curlv_changes[-1]{last_commit} = $commit;
+            $curlv_changes[-1]{builds}++;
+        }
+    }
+}
+
+sub html_escape {
+    my ($s) = @_;
+    $s =~ s/&/&amp;/g;
+    $s =~ s/</&lt;/g;
+    $s =~ s/>/&gt;/g;
+    return $s;
+}
+
+sub curlv_line_key {
+    my ($line, $idx) = @_;
+    if($line =~ /^curl /) {
+        return "curl";
+    }
+    elsif($line =~ /^([A-Za-z0-9_-]+:)/) {
+        return $1;
+    }
+    return "line-$idx";
+}
+
+sub curlv_diff_html {
+    my ($prev, $curr) = @_;
+    my @clines = split(/\n/, $curr);
+
+    if(!defined $prev) {
+        my $html = join("<br>\n", map { html_escape($_) } @clines);
+        return ("", $html);
+    }
+
+    my @plines = split(/\n/, $prev);
+    my %pmap;
+    my @pkey_order;
+    for my $i (0 .. $#plines) {
+        my $k = curlv_line_key($plines[$i], $i);
+        $pmap{$k} = $plines[$i];
+        push @pkey_order, $k;
+    }
+
+    my %cseen;
+    my @changes;
+    my @html_lines;
+
+    for my $i (0 .. $#clines) {
+        my $cline = $clines[$i];
+        my $k = curlv_line_key($cline, $i);
+        $cseen{$k} = 1;
+
+        if(!exists $pmap{$k}) {
+            push @html_lines, "<b>" . html_escape($cline) . "</b>";
+            push @changes, "+" . html_escape($cline);
+            next;
+        }
+
+        my $pline = $pmap{$k};
+        if($cline eq $pline) {
+            push @html_lines, html_escape($cline);
+            next;
+        }
+
+        my @ptoks = split(/\s+/, $pline);
+        my @ctoks = split(/\s+/, $cline);
+        my %pset = map { $_ => 1 } @ptoks;
+        my %cset = map { $_ => 1 } @ctoks;
+
+        my @removed = grep { !$cset{$_} } @ptoks;
+        my @added   = grep { !$pset{$_} } @ctoks;
+
+        my @line_html;
+        for my $t (@ctoks) {
+            my $et = html_escape($t);
+            if(!$pset{$t}) {
+                push @line_html, "<b>$et</b>";
+            }
+            else {
+                push @line_html, $et;
+            }
+        }
+        push @html_lines, join(" ", @line_html);
+
+        my %used_rem;
+        my %used_add;
+
+        # Pair curl version token (second word on the "curl ..." line)
+        if($k eq "curl" && defined $ptoks[1] && defined $ctoks[1] &&
+           $ptoks[1] ne $ctoks[1]) {
+            my ($ridx) = grep { $removed[$_] eq $ptoks[1] } (0 .. $#removed);
+            my ($aidx) = grep { $added[$_] eq $ctoks[1] } (0 .. $#added);
+            if(defined $ridx && defined $aidx) {
+                push @changes, "curl " . html_escape($removed[$ridx]) .
+                    " &rarr; " . html_escape($added[$aidx]);
+                $used_rem{$ridx} = 1;
+                $used_add{$aidx} = 1;
+            }
+        }
+
+        # Pair name/version library tokens
+        my %added_by_prefix;
+        for my $idx (0 .. $#added) {
+            next if $used_add{$idx};
+            if($added[$idx] =~ /^([^\/]+)\//) {
+                $added_by_prefix{$1} = $idx unless exists $added_by_prefix{$1};
+            }
+        }
+        for my $ridx (0 .. $#removed) {
+            next if $used_rem{$ridx};
+            if($removed[$ridx] =~ /^([^\/]+)\// &&
+               exists $added_by_prefix{$1}) {
+                my $aidx = $added_by_prefix{$1};
+                if(!$used_add{$aidx}) {
+                    push @changes, html_escape($removed[$ridx]) .
+                        " &rarr; " . html_escape($added[$aidx]);
+                    $used_rem{$ridx} = 1;
+                    $used_add{$aidx} = 1;
+                }
+            }
+        }
+
+        my @rem_left = map { $removed[$_] } grep { !$used_rem{$_} } (0 .. $#removed);
+        my @add_left = map { $added[$_]   } grep { !$used_add{$_} } (0 .. $#added);
+
+        if(@rem_left == 1 && @add_left == 1 &&
+           ($k eq "curl" || $k eq "Release-Date:")) {
+            my $prefix = ($k eq "Release-Date:") ? "Release-Date: " : "";
+            push @changes, $prefix . html_escape($rem_left[0]) .
+                " &rarr; " . html_escape($add_left[0]);
+        }
+        else {
+            for my $r (@rem_left) {
+                push @changes, "-" . html_escape($r);
+            }
+            for my $a (@add_left) {
+                push @changes, "+" . html_escape($a);
+            }
+        }
+    }
+
+    for my $k (@pkey_order) {
+        if(!$cseen{$k}) {
+            push @changes, "-" . html_escape($pmap{$k});
+        }
+    }
+
+    my $summary = @changes ? join(", ", @changes) : "reordered";
+    return ($summary, join("<br>\n", @html_lines));
+}
+
+sub curlv_table {
+    return "" if(!@curlv_changes);
+    my @out;
+    push @out, "<table style=\"border-collapse: collapse;\">\n";
+    for my $i (reverse 0 .. $#curlv_changes) {
+        my $e = $curlv_changes[$i];
+        my ($summary, $vhtml) = curlv_diff_html($e->{prev_output}, $e->{output});
+        my $rounds;
+        if($e->{first_round} eq $e->{last_round}) {
+            $rounds = sprintf "<a href=\"%s/%s\">%s</a>",
+                $commitbase, $e->{first_commit}, $e->{first_round};
+        }
+        else {
+            $rounds = sprintf "<a href=\"%s/%s\">%s</a> &ndash; <a href=\"%s/%s\">%s</a>",
+                $commitbase, $e->{first_commit}, $e->{first_round},
+                $commitbase, $e->{last_commit}, $e->{last_round};
+        }
+        my $bstr = $e->{builds} == 1 ? "1 build" : "$e->{builds} builds";
+        my $border = $i < $#curlv_changes ? ' style="border-top: 1px solid #ccc;"' : "";
+        push @out, "<tr$border>\n";
+        push @out, "<td style=\"vertical-align: top; white-space: nowrap; padding: 0.5em 1em 0.5em 0;\">";
+        push @out, "<b>$rounds</b><br><small>$e->{scan}<br>($bstr)</small></td>\n";
+        push @out, "<td style=\"vertical-align: top; padding: 0.5em 0;\">";
+        if($summary ne "") {
+            push @out, "<div><b>Changed:</b> $summary</div>\n";
+        }
+        elsif(@curlv_changes > 1) {
+            push @out, "<div><i>Initial</i></div>\n";
+        }
+        push @out, "<code>$vhtml</code></td>\n";
+        push @out, "</tr>\n";
+    }
+    push @out, "</table>\n";
+    return join("", @out);
+}
+
+my $curlv_html = curlv_table();
+
 my $numlogs = scalar(@logs);
 use POSIX qw(strftime);
 my @now = gmtime;
@@ -1284,6 +1504,13 @@ sub head {
 
 HEAD
         ;
+    if(@curlv_changes) {
+        my $n = scalar(@curlv_changes);
+        my $label = $n == 1 ? "1 curl -V output" : "$n curl -V outputs";
+        push @o, "<details><summary>$label</summary>\n";
+        push @o, $curlv_html;
+        push @o, "</details>\n";
+    }
     return @o;
 }
 
@@ -1627,8 +1854,13 @@ print @output;
 print "<h3> configure</h3>";
 print @confopts;
 print "<h3> curl -V</h3>\n";
-for my $c (@curlv) {
-    print "$c<br>\n";
+if($curlv_html ne "") {
+    print $curlv_html;
+}
+else {
+    for my $c (@curlv) {
+        print html_escape($c) . "<br>\n";
+    }
 }
 
 open(O, ">out/history.html");
