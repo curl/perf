@@ -1902,13 +1902,13 @@ for my $i (0 .. $#testorder) {
         print T "<hr>\n";
         print T "<div style=\"display: flex; justify-content: space-between; gap: 1em;\">\n";
         if(defined $prev) {
-            print T "<span><a href=\"$prev.html\">&larr; Previous: $alltests{$prev} ($prev)</a></span>\n";
+            print T "<span><a href=\"$prev.html\">&larr; Previous: $alltests{$prev}</a></span>\n";
         }
         else {
             print T "<span></span>\n";
         }
         if(defined $next) {
-            print T "<span><a href=\"$next.html\">Next: $alltests{$next} ($next) &rarr;</a></span>\n";
+            print T "<span><a href=\"$next.html\">Next: $alltests{$next}&rarr;</a></span>\n";
         }
         else {
             print T "<span></span>\n";
